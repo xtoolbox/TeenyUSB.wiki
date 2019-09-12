@@ -159,8 +159,190 @@ const uint8_t TINYUSB_WCIDDescriptor [64] = {
 ```
 如果设备有两个个WCID接口，通过Setup包中的wValue值来区分是哪一个接口，返回相应的内容。
 
-## 支持MS OS 2.0的WCID设备
+# 支持MS OS 2.0的WCID设备
 在Win8.1之后，微软使用了新的协议来支持WinUSB这类的设备。将设备描述符中的bcdUSB设置为0x210，这个时候windows会通过15号请求来获取Binary Object Store描述符。在这个描述符中返回一些信息，告诉操作系统我们的设备支持MS OS 2.0描述符。然后再通过序列号7的厂商请求来获取MS OS 2.0 descriptor set，在这个描述符中将设备的兼容信息以及接口参数统一上报给系统。目前TeenyUSB已经增加了对MS OS 2.0 WinUSB设备的支持，只需将bcdUSB设置为0x210就能启用MS OS 2.0描述符，同时原来的1.0版本的描述符将会屏蔽掉以减少代码量。
+## BOS描述示例
+```c
+const uint8_t BULK_WCIDBOS [33] __ALIGN_END = {
+    0x05,                                         /* bLength */
+    USB_DESC_TYPE_BOS,                            /* bDescriptorType */
+    0x21, 0x00,                                   /* wTotalLength */
+    0x01,                                         /* bNumDeviceCaps */
+    /*  WCID DEVICE_CAPABILITY descriptor */
+    0x1c,                                         /* bLength */
+    0x10,                                         /* bDescriptorType */
+    0x05,                                         /* bDevCapabilityType */
+    0x00,                                         /* bReserved */
+    /*  WCID WinUSB CAPABILITY descriptor */
+    0xdf, 0x60, 0xdd, 0xd8, 0x89, 0x45, 0xc7, 0x4c,      /* PlatformCapabilityUUID */ 
+    0x9c, 0xd2, 0x65, 0x9d, 0x9e, 0x64, 0x8a, 0x9f,      /* PlatformCapabilityUUID */ 
+    
+    0x00, 0x00, 0x03, 0x06,                       /* dwWindowsVersion */
+    LOBYTE(BULK_WCID_DESC_SET_SIZE), HIBYTE(BULK_WCID_DESC_SET_SIZE),/* wDescriptorSetTotalLength */
+    WCID_VENDOR_CODE,                             /* bVendorCode */
+    0x00,                                         /* bAltEnumCode */
+};
+```
+
+## MS OS 2.0 descriptor set示例，普通设备
+```c
+const uint8_t BULK_WCIDDescriptorSet [162] __ALIGN_END = {
+    0x0a, 0x00,                                   /* wLength */
+    0x00, 0x00,                                   /* wDescriptorType */
+    0x00, 0x00, 0x03, 0x06,                       /* dwWindowsVersion */
+    0xa2, 0x00,                                   /* wDescriptorSetTotalLength */
+    /* WCID WinUSB compatible ID */
+    0x14, 0x00,                                   /* wLength */
+    0x03, 0x00,                                   /* wDescriptorType */
+    /* CID */
+    'W', 'I', 'N', 'U', 'S', 'B', 0x00, 0x00, 
+    /* sub CID */
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+    /*  WCID WinUSB registry value */
+    /*  DeviceInterfaceGUIDs = {88bae032-5a81-49f0-bc3d-a4ff138216d6} */
+    0x84, 0x00,                                   /* wLength */
+    0x04, 0x00,                                   /* wDescriptorType */
+    0x07, 0x00,                                   /* wPropertyDataType */
+    0x2a, 0x00,                                   /* wPropertyNameLength */
+    'D', 0x00, 'e', 0x00, 'v', 0x00, 'i', 0x00, 
+    'c', 0x00, 'e', 0x00, 'I', 0x00, 'n', 0x00, 
+    't', 0x00, 'e', 0x00, 'r', 0x00, 'f', 0x00, 
+    'a', 0x00, 'c', 0x00, 'e', 0x00, 'G', 0x00, 
+    'U', 0x00, 'I', 0x00, 'D', 0x00, 's', 0x00, 
+    0x00, 0x00, 
+    0x50, 0x00,                                   /* wPropertyDataLength */
+    '{', 0x00, '8', 0x00, '8', 0x00, 'b', 0x00, 
+    'a', 0x00, 'e', 0x00, '0', 0x00, '3', 0x00, 
+    '2', 0x00, '-', 0x00, '5', 0x00, 'a', 0x00, 
+    '8', 0x00, '1', 0x00, '-', 0x00, '4', 0x00, 
+    '9', 0x00, 'f', 0x00, '0', 0x00, '-', 0x00, 
+    'b', 0x00, 'c', 0x00, '3', 0x00, 'd', 0x00, 
+    '-', 0x00, 'a', 0x00, '4', 0x00, 'f', 0x00, 
+    'f', 0x00, '1', 0x00, '3', 0x00, '8', 0x00, 
+    '2', 0x00, '1', 0x00, '6', 0x00, 'd', 0x00, 
+    '6', 0x00, '}', 0x00, 0x00, 0x00, 0x00, 0x00, 
+};
+```
+## MS OS 2.0 descriptor set示例，复合设备
+```c
+const uint8_t BULK_WCIDDescriptorSet [490] __ALIGN_END = {
+    0x0a, 0x00,                                   /* wLength */
+    0x00, 0x00,                                   /* wDescriptorType */
+    0x00, 0x00, 0x03, 0x06,                       /* dwWindowsVersion */
+    0xea, 0x01,                                   /* wDescriptorSetTotalLength */
+      /* Microsoft OS 2.0 function subset header */ 
+    0x08, 0x00,                                   /* wLength */
+    0x02, 0x00,                                   /* wDescriptorType */
+    0x00,                                         /* bFirstInterface */
+    0x00,                                         /* bReserved */
+    0xa0, 0x00,                                   /* wSubsetLength */
+      /* WCID WinUSB compatible ID */
+      0x14, 0x00,                                 /* wLength */
+      0x03, 0x00,                                 /* wDescriptorType */
+      /* CID */
+      'W', 'I', 'N', 'U', 'S', 'B', 0x00, 0x00, 
+      /* sub CID */
+      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+      /*  WCID WinUSB registry value */
+      /*  DeviceInterfaceGUIDs = {88bae032-5a81-49f0-bc3d-a4ff138216d6} */
+      0x84, 0x00,                                 /* wLength */
+      0x04, 0x00,                                 /* wDescriptorType */
+      0x07, 0x00,                                 /* wPropertyDataType */
+      0x2a, 0x00,                                 /* wPropertyNameLength */
+      'D', 0x00, 'e', 0x00, 'v', 0x00, 'i', 0x00, 
+      'c', 0x00, 'e', 0x00, 'I', 0x00, 'n', 0x00, 
+      't', 0x00, 'e', 0x00, 'r', 0x00, 'f', 0x00, 
+      'a', 0x00, 'c', 0x00, 'e', 0x00, 'G', 0x00, 
+      'U', 0x00, 'I', 0x00, 'D', 0x00, 's', 0x00, 
+      0x00, 0x00, 
+      0x50, 0x00,                                 /* wPropertyDataLength */
+      '{', 0x00, '8', 0x00, '8', 0x00, 'b', 0x00, 
+      'a', 0x00, 'e', 0x00, '0', 0x00, '3', 0x00, 
+      '2', 0x00, '-', 0x00, '5', 0x00, 'a', 0x00, 
+      '8', 0x00, '1', 0x00, '-', 0x00, '4', 0x00, 
+      '9', 0x00, 'f', 0x00, '0', 0x00, '-', 0x00, 
+      'b', 0x00, 'c', 0x00, '3', 0x00, 'd', 0x00, 
+      '-', 0x00, 'a', 0x00, '4', 0x00, 'f', 0x00, 
+      'f', 0x00, '1', 0x00, '3', 0x00, '8', 0x00, 
+      '2', 0x00, '1', 0x00, '6', 0x00, 'd', 0x00, 
+      '6', 0x00, '}', 0x00, 0x00, 0x00, 0x00, 0x00, 
+      
+      /* Microsoft OS 2.0 function subset header */ 
+    0x08, 0x00,                                   /* wLength */
+    0x02, 0x00,                                   /* wDescriptorType */
+    0x01,                                         /* bFirstInterface */
+    0x00,                                         /* bReserved */
+    0xa0, 0x00,                                   /* wSubsetLength */
+      /* WCID WinUSB compatible ID */
+      0x14, 0x00,                                 /* wLength */
+      0x03, 0x00,                                 /* wDescriptorType */
+      /* CID */
+      'W', 'I', 'N', 'U', 'S', 'B', 0x00, 0x00, 
+      /* sub CID */
+      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+      /*  WCID WinUSB registry value */
+      /*  DeviceInterfaceGUIDs = {88bae032-5a81-49f0-bc3d-a4ff138216d6} */
+      0x84, 0x00,                                 /* wLength */
+      0x04, 0x00,                                 /* wDescriptorType */
+      0x07, 0x00,                                 /* wPropertyDataType */
+      0x2a, 0x00,                                 /* wPropertyNameLength */
+      'D', 0x00, 'e', 0x00, 'v', 0x00, 'i', 0x00, 
+      'c', 0x00, 'e', 0x00, 'I', 0x00, 'n', 0x00, 
+      't', 0x00, 'e', 0x00, 'r', 0x00, 'f', 0x00, 
+      'a', 0x00, 'c', 0x00, 'e', 0x00, 'G', 0x00, 
+      'U', 0x00, 'I', 0x00, 'D', 0x00, 's', 0x00, 
+      0x00, 0x00, 
+      0x50, 0x00,                                 /* wPropertyDataLength */
+      '{', 0x00, '8', 0x00, '8', 0x00, 'b', 0x00, 
+      'a', 0x00, 'e', 0x00, '0', 0x00, '3', 0x00, 
+      '2', 0x00, '-', 0x00, '5', 0x00, 'a', 0x00, 
+      '8', 0x00, '1', 0x00, '-', 0x00, '4', 0x00, 
+      '9', 0x00, 'f', 0x00, '0', 0x00, '-', 0x00, 
+      'b', 0x00, 'c', 0x00, '3', 0x00, 'd', 0x00, 
+      '-', 0x00, 'a', 0x00, '4', 0x00, 'f', 0x00, 
+      'f', 0x00, '1', 0x00, '3', 0x00, '8', 0x00, 
+      '2', 0x00, '1', 0x00, '6', 0x00, 'd', 0x00, 
+      '6', 0x00, '}', 0x00, 0x00, 0x00, 0x00, 0x00, 
+      
+      /* Microsoft OS 2.0 function subset header */ 
+    0x08, 0x00,                                   /* wLength */
+    0x02, 0x00,                                   /* wDescriptorType */
+    0x02,                                         /* bFirstInterface */
+    0x00,                                         /* bReserved */
+    0xa0, 0x00,                                   /* wSubsetLength */
+      /* WCID WinUSB compatible ID */
+      0x14, 0x00,                                 /* wLength */
+      0x03, 0x00,                                 /* wDescriptorType */
+      /* CID */
+      'W', 'I', 'N', 'U', 'S', 'B', 0x00, 0x00, 
+      /* sub CID */
+      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+      /*  WCID WinUSB registry value */
+      /*  DeviceInterfaceGUIDs = {88bae032-5a81-49f0-bc3d-a4ff138216d6} */
+      0x84, 0x00,                                 /* wLength */
+      0x04, 0x00,                                 /* wDescriptorType */
+      0x07, 0x00,                                 /* wPropertyDataType */
+      0x2a, 0x00,                                 /* wPropertyNameLength */
+      'D', 0x00, 'e', 0x00, 'v', 0x00, 'i', 0x00, 
+      'c', 0x00, 'e', 0x00, 'I', 0x00, 'n', 0x00, 
+      't', 0x00, 'e', 0x00, 'r', 0x00, 'f', 0x00, 
+      'a', 0x00, 'c', 0x00, 'e', 0x00, 'G', 0x00, 
+      'U', 0x00, 'I', 0x00, 'D', 0x00, 's', 0x00, 
+      0x00, 0x00, 
+      0x50, 0x00,                                 /* wPropertyDataLength */
+      '{', 0x00, '8', 0x00, '8', 0x00, 'b', 0x00, 
+      'a', 0x00, 'e', 0x00, '0', 0x00, '3', 0x00, 
+      '2', 0x00, '-', 0x00, '5', 0x00, 'a', 0x00, 
+      '8', 0x00, '1', 0x00, '-', 0x00, '4', 0x00, 
+      '9', 0x00, 'f', 0x00, '0', 0x00, '-', 0x00, 
+      'b', 0x00, 'c', 0x00, '3', 0x00, 'd', 0x00, 
+      '-', 0x00, 'a', 0x00, '4', 0x00, 'f', 0x00, 
+      'f', 0x00, '1', 0x00, '3', 0x00, '8', 0x00, 
+      '2', 0x00, '1', 0x00, '6', 0x00, 'd', 0x00, 
+      '6', 0x00, '}', 0x00, 0x00, 0x00, 0x00, 0x00, 
+};
+```
+
 
 # 参考文档
 

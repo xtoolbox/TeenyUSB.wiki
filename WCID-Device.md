@@ -6,6 +6,9 @@
     - [驱动端](#驱动端)
     - [设备端](#设备端)
 - [支持MS OS 2.0的WCID设备](#支持ms-os-20的wcid设备)
+    - [BOS描述符示例](#BOS描述符示例)
+    - [MS OS 2.0 Descriptor Set示例 普通设备](#ms-os-20-descriptor-set示例普通设备)
+    - [MS OS 2.0 Descriptor Set示例 复合设备](#ms-os-20-descriptor-set示例复合设备)
 - [参考文档](#参考文档)
 
 # 什么是WCID免驱动设备?
@@ -161,7 +164,7 @@ const uint8_t TINYUSB_WCIDDescriptor [64] = {
 
 # 支持MS OS 2.0的WCID设备
 在Win8.1之后，微软使用了新的协议来支持WinUSB这类的设备。将设备描述符中的bcdUSB设置为0x210，这个时候windows会通过15号请求来获取Binary Object Store描述符。在这个描述符中返回一些信息，告诉操作系统我们的设备支持MS OS 2.0描述符。然后再通过序列号7的厂商请求来获取MS OS 2.0 descriptor set，在这个描述符中将设备的兼容信息以及接口参数统一上报给系统。目前TeenyUSB已经增加了对MS OS 2.0 WinUSB设备的支持，只需将bcdUSB设置为0x210就能启用MS OS 2.0描述符，同时原来的1.0版本的描述符将会屏蔽掉以减少代码量。
-## BOS描述示例
+## BOS描述符示例
 ```c
 const uint8_t BULK_WCIDBOS [33] __ALIGN_END = {
     0x05,                                         /* bLength */

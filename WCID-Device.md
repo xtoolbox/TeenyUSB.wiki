@@ -1,6 +1,7 @@
 # 目录 Table Of Contents
 
 - [什么是WCID免驱动设备?](#什么是wcid免驱动设备)
+- [如何生成WCID描述符?](#如何生成WCID描述符)
 - [由繁至简的驱动开发](#由繁至简的驱动开发)
 - [WCID设备驱动识别与安装](#wcid设备驱动识别与安装)
     - [驱动端](#驱动端)
@@ -13,6 +14,14 @@
 
 # 什么是WCID免驱动设备?
 WCID是(Windows Compatible ID)的简称，具备WCID的USB设备在插入Windows电脑上时，Windows会自动为其安装驱动程序。就像键盘、鼠标、U盘这类的设备一样，插上之后就能使用，不需要手动安装驱动程序。CDC串口类设备在Windows上有通用的usbser驱动程序，但是这类设备还需要一个inf文件将设备的VID和PID和驱动对应起来。而具备WCID的设备，不需要编写inf文件就能够在Windows上正确安装并使用。
+
+# 如何生成WCID描述符?
+
+TeenyDT是一个基于lua开发的USB描述符生成工具，如果设备接口包含WCID相关的内容，能够自动生成相关描述符，[TeenyDT源代码](https://github.com/teenydt/teenydt.github.io)。
+
+TeenyDT提供在线试用功能，[国外镜像](http://dt.tusb.org), [国内镜像](http://dt1.tusb.org)。在"sample desc"中选择WinUSB或WinUSB20即可生成MS OS 1.0或MS OS 2.0风格的WCID相关描述符。
+
+下文中出现的描述符内容均由TeenyDT自动生成的。
 
 # 由繁至简的驱动开发
 
@@ -345,7 +354,6 @@ const uint8_t BULK_WCIDDescriptorSet [490] __ALIGN_END = {
       '6', 0x00, '}', 0x00, 0x00, 0x00, 0x00, 0x00, 
 };
 ```
-
 
 # 参考文档
 
